@@ -1,0 +1,1918 @@
+<!-- Draft Generator / Ver.1.2.5 / Last updated: 2025-11-01 -->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>ドラフトジェネレーター（ローカル版）</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #f3f5f7;
+      --card: #fff;
+      --main: #2d7ff9;
+      --text: #222;
+      --radius: 14px;
+      --shadow: 0 10px 25px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 12px 40px;
+      color: var(--text);
+      text-align: center;
+      font-size: 18px;
+    }
+    .app { width: min(1000px, 100%); }
+    header {
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+    }
+    header h1 { font-size: 1.2rem; margin: 0; }
+    .badge {
+      background: rgba(45,127,249,.1);
+      color: #1551a8;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: .7rem;
+    }
+
+    .screen {
+      display: none;
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px 16px 16px;
+      margin-inline: auto;
+    }
+    .show { display: block; }
+
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      max-width: 320px;
+      padding: 8px 10px;
+      border: 1px solid #d6dbe1;
+      border-radius: 8px;
+      font-size: 1rem;
+      text-align: center;
+    }
+    button {
+      background: var(--main);
+      border: none;
+      color: #fff;
+      border-radius: 999px;
+      padding: 10px 24px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    button.secondary { background: #edf1f7; color: #39424e; }
+    .muted { color: #777; font-size: .8rem; }
+
+    .progress {
+      height: 8px;
+      background: #e4e9f0;
+      border-radius: 999px;
+      overflow: hidden;
+      width: 200px;
+      margin: 10px auto 16px;
+    }
+    .progress-inner {
+      height: 100%;
+      background: var(--main);
+      width: 0%;
+      transition: width .25s ease;
+    }
+
+    #input-error, #banned-error { color: #d33434; font-size: .75rem; display: none; }
+
+    /* ブラインド */
+    #screen-pass {
+      background: radial-gradient(circle at top, #444, #111);
+      color: #fff;
+      min-height: 240px;
+      border-radius: 14px;
+      display: none;
+      text-align: center;
+      padding: 28px 16px;
+    }
+    #screen-pass.show {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
+    }
+    #next-person {
+      display: inline-block;
+      max-width: 230px;
+      margin: 0 auto;
+      white-space: nowrap;
+    }
+
+    /* 開票画面 */
+    #screen-reveal {
+      display: none;
+      text-align: center;
+      position: relative;
+      min-height: 380px;
+    }
+    #screen-reveal.show {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .reveal-box {
+      width: min(640px, 100%);
+      aspect-ratio: 4 / 3;
+      background: #e9ebef;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+    }
+    .reveal-header {
+      background: #cfe0ff;
+      padding: 16px 10px;
+      font-size: 1.6rem;
+      font-weight: 600;
+      flex: 0 0 90px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .reveal-body {
+      background: #f5f5f5 !important;
+      flex: 1 1 auto;
+      background: #f5f5f5 !important;
+      padding: 14px 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 20px;
+    }
+    .reveal-player {
+      font-size: 4.6rem;
+      font-weight: 700;
+      opacity: 0;
+      line-height: 1.05;
+      word-break: keep-all;
+    }
+    .reveal-org {
+      font-size: 1.4rem;
+      opacity: 0;
+      margin-top: 14px;
+    }
+    .reveal-next-floating {
+      position: absolute;
+      right: 36px;
+      bottom: 26px;
+      background: var(--main);
+      color: #fff;
+      border-radius: 999px;
+      font-size: .9rem;
+      padding: 8px 18px;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.12);
+    }
+    .reveal-back-btn {
+      position: absolute;
+      left: 36px;
+      bottom: 32px;
+      background: rgba(0,0,0,0.05);
+      color: #333;
+      border-radius: 999px;
+      font-size: .75rem;
+      padding: 5px 14px;
+    }
+
+    /* 重複処理画面 */
+    #conflict-desc {
+      font-size: 1.1rem;
+      color: #222;
+      margin-bottom: 10px;
+    }
+    #conflict-desc .conflict-key {
+      font-weight: 700;
+      color: #e53935;
+      font-size: 1.2rem;
+    }
+    #screen-conflict .conflict-box {
+      background: #fff;
+      border-radius: 14px;
+      border: 1px solid #e1e5eb;
+      padding: 14px;
+      max-width: 540px;
+      margin: 0 auto;
+    }
+    .conflict-team {
+      background: #f5f6f8;
+      border-radius: 10px;
+      padding: 6px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      gap: 6px;
+    }
+
+    /* 結果カード（等間隔） */
+    .result-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      justify-content: center;
+      align-items: stretch;
+      margin-top: 6px;
+      margin-bottom: 10px;
+    }
+    .result-card {
+      background: #fff;
+      border: 1px solid #e5e9ef;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+      display: flex;
+      flex-direction: column;
+    }
+    .result-card-header {
+      padding: 6px 4px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-align: center;
+      color: #1f2933;
+    }
+    .result-card-body {
+      padding: 10px 6px 12px;
+      text-align: center;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+    }
+    .result-card-player {
+      font-size: 1.6rem;
+      font-weight: 700;
+      line-height: 1.1;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+    .result-card-org {
+      font-size: 0.7rem;
+      color: #555;
+    }
+    .result-card-conflict {
+      border: 1px solid rgba(255,0,0,.35);
+      background: #ffe9e9;
+    }
+    .result-card-badge {
+      display: inline-block;
+      background: #ff4d4d;
+      color: #fff;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.6rem;
+      margin-bottom: 4px;
+    }
+
+    /* 結果テーブル（③セル幅そろえる） */
+    #result-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 0.9rem;
+      table-layout: fixed;   /* ←追加。これで列の幅を均等寄りに */
+    }
+    #result-table th,
+    #result-table td {
+      border: 1px solid #eceff4;
+      padding: 6px 4px;
+      text-align: center;
+      vertical-align: middle;
+      word-wrap: break-word;
+    }
+    #result-table th {
+      background: #f0f4fa;
+      font-weight: 600;
+    }
+    /* 1列目だけちょっと細く（巡表示用） */
+    #result-table th:first-child,
+    #result-table td:first-child {
+      width: 115px;
+      min-width: 115px;
+      max-width: 115px;
+    }
+    .cell-conflict {
+      border-left: 6px solid;
+      border-radius: 4px;
+      text-align: left;
+      padding-left: 6px;
+    }
+    .badge-conflict {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 0.65rem;
+      font-weight: 600;
+      color: #fff;
+      margin-right: 4px;
+    }
+    .cell-note {
+      font-size: 0.6rem;
+      color: rgba(0,0,0,.5);
+      margin-top: 2px;
+    }
+    .cell-finished {
+      color: #888;
+      background: #f5f5f5;
+    }
+    .cell-empty {
+      color: #ccc;
+    }
+
+    /* 最終結果のレイアウト */
+    #screen-final .team-final-wrap {
+      display: grid;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 10px;
+    }
+    .team-final-card {
+      background: #fff;
+      border-radius: 14px;
+      border: 1px solid #e6e9ef;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.03);
+      overflow: hidden;
+      text-align: left;
+      min-width: 200px;
+    }
+    .team-final-header {
+      padding: 7px 10px;
+      font-weight: 700;
+      text-align: center;
+      color: #1f2933;
+    }
+    .team-final-body {
+      padding: 8px 10px 14px;
+    }
+    .pick-row { margin-bottom: 5px; font-size: 0.8rem; }
+    .pick-row strong { display: inline-block; min-width: 3.5em; }
+
+    /* モーダル共通 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.28);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 90;
+    }
+    .modal {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px 18px 14px;
+      min-width: min(90vw, 330px);
+      box-shadow: 0 15px 35px rgba(0,0,0,0.12);
+      text-align: center;
+    }
+    .modal-title { font-weight: 600; margin-bottom: 4px; }
+    .modal-actions {
+      margin-top: 12px;
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* 抽選アニメーション */
+    #draw-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.25);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 95;
+    }
+    .draw-box {
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px 26px 18px;
+      min-width: 280px;
+      text-align: center;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.12);
+    }
+    .spinner {
+      width: 42px;
+      height: 42px;
+      border: 4px solid #e0e7ff;
+      border-top-color: #2d7ff9;
+      border-radius: 50%;
+      margin: 10px auto 12px;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* 右下フロートのリセットボタン */
+    .floating-reset {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      background: rgba(0,0,0,0.14);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 6px 14px 7px;
+      font-size: .7rem;
+      cursor: pointer;
+      z-index: 200;
+      backdrop-filter: blur(4px);
+    }
+
+    /* 入力中のチーム名をちょっと大きく */
+    #input-team-strong {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    @media (max-width:580px){
+      .reveal-player{font-size:3.2rem;}
+      .reveal-header{font-size:1.35rem; flex-basis:80px;}
+      #screen-reveal{min-height:420px;}
+      .reveal-next-floating{right:14px; bottom:16px;}
+      .reveal-back-btn{left:14px; bottom:16px;}
+      #result-table { font-size: 0.75rem; }
+      .team-final-card{min-width:unset;}
+      #screen-final .team-final-wrap{grid-template-columns:1fr 1fr;}
+    }
+  
+    @media (max-width: 768px) {
+      .final-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .final-team-card {
+        width: 100%;
+        box-sizing: border-box;
+      }
+      #screen-final {
+        padding: 12px 8px 80px;
+      }
+      table.result-table {
+        font-size: 12px;
+      }
+      .reveal-card {
+        max-width: 100%;
+      }
+    }
+
+  
+
+    /* ブラインド画面ボタン配置 */
+    .pass-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    /* PC版のブラインド画面の配置調整＆ボタン位置 */
+    @media (min-width: 769px) {
+      #screen-pass {
+        min-height: 60vh;
+        padding-top: 16px;
+        padding-bottom: 16px;
+      }
+      #screen-pass h2 {
+        margin-top: 0.2em;
+      }
+      .pass-actions {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        justify-items: center;
+      }
+      #pass-back {
+        justify-self: start;
+      }
+      #next-person {
+        justify-self: center;
+      }
+    }
+
+/* === mobile adjustments (v143) === */
+@media (max-width: 768px) {
+  /* 結果カードを1列に */
+  .result-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .result-card {
+    width: 100%;
+  }
+
+  /* 最終結果のカードを1列に */
+  #screen-final .team-final-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  #screen-final .team-final-card {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  /* 開票中に長い名前がはみ出ないように */
+  #reveal-player {
+    font-size: 42px;
+    word-break: break-word;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div style="display:flex;flex-direction:column;gap:2px;align-items:flex-start;"><h1 style="font-size:16px;margin:0;">ドラフトジェネレーター（ローカル版）</h1><div id="draft-title-display" style="font-size:24px;line-height:1.15;font-weight:700;min-height:28px;"></div></div>
+      <div class="badge">Ver.2.0</div>
+    </header>
+
+    <!-- トップ画面 -->
+    <div id="screen-top" class="screen show">
+      <h2>ドラフト設定</h2>
+      <p class="muted">チームと何位まで指名するか決めてね</p>
+
+      <div style="margin-top:6px;">
+        <div>ドラフト名（任意）</div>
+        <input id="draft-title-input" type="text" placeholder="○○ドラフト会議" />
+      </div>
+
+      <div style="margin-top:6px;">
+        <div>チーム数</div>
+        <input id="team-count" type="number" min="2" max="8" value="3" />
+      </div>
+
+      <div style="margin-top:10px;">
+        <div>指名数（最大10位まで指名可）</div>
+        <select id="round-select">
+          <option value="none" selected>指定しない</option>
+          <option value="1">1巡目まで</option>
+          <option value="2">2巡目まで</option>
+          <option value="3">3巡目まで</option>
+          <option value="4">4巡目まで</option>
+          <option value="5">5巡目まで</option>
+          <option value="6">6巡目まで</option>
+          <option value="7">7巡目まで</option>
+          <option value="8">8巡目まで</option>
+          <option value="9">9巡目まで</option>
+          <option value="10">10巡目まで</option>
+        </select>
+      </div>
+
+      <button id="set-teams" style="margin-top:12px;">チーム名を入力する</button>
+      <div id="team-name-area"></div>
+      <div style="margin-top:10px; text-align:left; max-width:360px; margin-left:auto; margin-right:auto;">
+        <label style="display:flex;gap:6px;align-items:center;justify-content:flex-start;">
+          <input type="checkbox" id="auto-reveal-toggle" />
+          <span>開票AUTOモードを使う</span>
+        </label>
+        <p class="muted" style="font-size:12px;margin-top:4px; text-align:left;">オンにすると開票画面が自動で進むよ</p>
+      </div>
+      <button id="start-draft" style="display:none;margin-top:12px;">ドラフト開始！</button>
+    </div>
+
+    <!-- 指名入力画面 -->
+    <div id="screen-input" class="screen">
+      <div class="progress"><div id="progress-inner" class="progress-inner"></div></div>
+      <h2 id="input-header">第1巡目</h2>
+      <p id="input-team-strong">Aチームは入力してください</p>
+
+      <label style="display:block;margin-top:8px;">第<span id="input-round-label">1</span>巡選択希望</label>
+      <input id="player" type="text" placeholder="例）イチロー" />
+
+      <label style="display:block;margin-top:8px;">所属</label>
+      <input id="org" type="text" placeholder="例）シアトルマリナーズ" />
+
+      <p id="input-error">※選手名は必須だよ</p>
+      <p id="banned-error">※この巡ですでに確定済みのため指名できません</p>
+
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap;">
+        <button id="submit-pick">この内容で登録</button>
+        <button id="finish-team" class="secondary">指名を終了する</button>
+      </div>
+    </div>
+
+    <!-- ブラインド画面 -->
+    <div id="screen-pass" class="screen">
+      <h2><span id="pass-team-name">◯◯チーム</span>の指名に移ります。</h2>
+      <p>ここから先は <span id="pass-team-name-2">◯◯チーム</span> が入力してください。</p>
+      <div class="pass-actions">
+        <button id="pass-back" class="secondary">← 前の画面に戻る</button>
+        <button id="next-person">第<span id="pass-round-number">1</span>巡目の入力へ →</button>
+      </div>
+    </div>
+
+    <!-- 開票へ進む前の画面 -->
+    <div id="screen-ready" class="screen">
+      <h2 id="ready-title">第1巡目の指名が揃いました</h2>
+      <p class="muted">これより開票します。</p>
+      <button id="start-reveal">開票画面へ</button>
+    </div>
+
+    <!-- 開票画面 -->
+    <div id="screen-reveal" class="screen">
+      <div id="auto-indicator" style="position:absolute;top:10px;right:10px;background:rgba(0,0,0,0.5);color:#fff;font-size:11px;padding:3px 7px;border-radius:9999px;display:none;z-index:5;">開票AUTO中</div>
+      <div class="reveal-box">
+        <div id="reveal-team" class="reveal-header">TEAM NAME</div>
+        <div class="reveal-body">
+          <div id="reveal-player" class="reveal-player">PLAYER</div>
+          <div id="reveal-org" class="reveal-org">ORG</div>
+        </div>
+      </div>
+      <button id="reveal-next" class="reveal-next-floating">次のチーム →</button>
+      <button id="reveal-back" class="reveal-back-btn">← もどる</button>
+    </div>
+
+    <!-- 重複処理画面 -->
+    <div id="screen-conflict" class="screen">
+      <h2 id="conflict-title">第1巡目 重複指名</h2>
+      <p class="muted" id="conflict-desc"><span class="conflict-key">「イチロー」</span> に複数チームが指名しました。確定させるチームを選んでください。</p>
+      <div class="conflict-box" id="conflict-list"></div>
+      <button id="conflict-random" style="margin-top:12px;">ランダムで決める</button>
+    </div>
+
+    <!-- 指名結果一覧画面 -->
+    <div id="screen-result" class="screen">
+      <h2 id="result-title">第1巡目 指名結果一覧</h2>
+      <p class="muted" id="result-limit" style="display:none;"></p>
+      <p class="muted">重複しているチームは赤枠で表示しています。</p>
+      <div id="result-cards" class="result-cards"></div>
+      <div style="overflow-x:auto;">
+        <table id="result-table"></table>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+        <!-- 青→グレーの順に統一 -->
+        <button id="go-conflict" style="display:none;">重複抽選に移る</button>
+        <button id="go-next-round" style="display:none;">次の巡の指名に進む</button>
+        <button id="show-final" style="display:none;">結果を表示</button>
+        <button id="result-back" class="secondary" style="display:none;">前の画面に戻る</button>
+      </div>
+      <div style="margin-top:8px;display:flex;justify-content:center;">
+        <button id="manual-conflict-btn" class="secondary" style="display:none;">重複を手動で選択</button>
+      </div>
+          </div>
+
+
+    
+
+    <!-- 最終結果画面 -->
+    <div id="screen-final" class="screen">
+      <h2>最終結果</h2>
+      <p class="muted">全チームの指名をまとめました。</p>
+      <div id="final-wrap" class="team-final-wrap"></div>
+      <button id="final-to-top" class="secondary" style="margin-top:12px;">トップに戻る</button>
+    </div>
+  </div>
+
+  <!-- 共通フロート：最初からやり直す -->
+  <button id="restart-float" class="floating-reset">最初からやり直す</button>
+
+  <!-- 各種モーダル -->
+
+  <!-- 登録確認モーダル（②-1 青→グレー） -->
+  <div id="modal-backdrop" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-title" id="modal-title">この内容でよろしいですか？</div>
+      <div id="modal-body" class="muted" style="white-space:pre-line;"></div>
+      <div class="modal-actions">
+        <button id="modal-ok">登録する</button>
+        <button id="modal-cancel" class="secondary">戻る</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- バンされた名前用モーダル（①＋ボタン順修正） -->
+  <div id="modal-banned" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-title">他のチームで確定済みのため指名できません</div>
+      <div class="muted" style="white-space:pre-line;">別の選手を指名してください。</div>
+      <div class="modal-actions">
+        <button id="modal-banned-force">それでも登録する</button>
+        <button id="modal-banned-close" class="secondary">戻る</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 指名終了モーダル（②-2） -->
+  <div id="modal-finish" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-title">指名を終了しますか？</div>
+      <div class="muted">以降指名できなくなります。</div>
+      <div class="modal-actions">
+        <button id="modal-finish-ok">指名を終了する</button>
+        <button id="modal-finish-cancel" class="secondary">戻る</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 重複決定後の案内モーダル（②-4表記＆ボタン順） -->
+  <div id="modal-info" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-title" id="modal-info-title">重複の決定</div>
+      <div class="muted" id="modal-info-body" style="white-space:pre-line;"></div>
+      <div class="modal-actions">
+        <button id="modal-info-ok">次へ進む</button>
+        <button id="modal-info-back" class="secondary">修正する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 全体リセット確認モーダル（ボタン順統一） -->
+  <div id="modal-reset" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-title">本当に終了しますか？</div>
+      <div class="muted">途中のデータはすべてリセットされます。</div>
+      <div class="modal-actions">
+        <button id="modal-reset-ok">終了する</button>
+        <button id="modal-reset-cancel" class="secondary">もどる</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 手動重複選択モーダル -->
+  <div id="modal-manual-conflict" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-title">重複を手動で選択</div>
+      <div class="muted" style="margin-bottom:8px;">重複として扱いたい指名とチームを選択してください。</div>
+      <div style="text-align:left;max-height:260px;overflow:auto;font-size:0.85rem;">
+        <div style="margin-bottom:6px;">
+          指名：
+          <input id="manual-conflict-player" type="text" style="width:100%;margin-top:4px;" />
+        </div>
+        <div id="manual-conflict-list"></div>
+      </div>
+      <div class="modal-actions">
+        <button id="manual-conflict-ok">重複を決定</button>
+        <button id="manual-conflict-cancel" class="secondary">キャンセル</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 重複抽選アニメーション -->
+  <div id="draw-overlay" class="modal-backdrop" style="background:rgba(0,0,0,.25);">
+    <div class="draw-box">
+      <div class="spinner"></div>
+      <div class="draw-text">抽選中…</div>
+      <div class="draw-sub">少々お待ちください</div>
+    </div>
+  </div>
+
+  <script>
+  window.addEventListener('DOMContentLoaded', () => {
+    const TEAM_COLORS = ['#cfe0ff','#ffe1e6','#e2ffe7','#fff2d8','#e4e1ff','#ffe6f6'];
+    const CONFLICT_COLORS = [
+      { bg: '#ffdddd', badge: '#ff4d4d' },
+      { bg: '#ffe7cf', badge: '#ff9800' },
+      { bg: '#fff4ce', badge: '#f9a825' },
+      { bg: '#e3f3ff', badge: '#2196f3' },
+    ];
+    const FADE_DURATION = 2000;
+    const FADE_DELAY = 1000;
+    const AUTO_REVEAL_DELAY = FADE_DELAY + FADE_DURATION + 1000;
+
+    const state = {
+      maxRounds: 10,
+      unlimited: true,
+      currentRound: 1,
+      teams: [],
+      inputQueue: [],
+      inputPos: 0,
+      conflictQueue: [],
+      bannedNamesThisRound: [],
+      revealOrder: [],
+      isRePickPhase: false,
+      lastRePickTargets: [],
+      lastConflictSnapshot: null,
+      pendingRePickForRound: [],
+      autoReveal: false,
+      autoRevealTimer: null
+    };
+
+    let __lastScreenId = null;
+    const show = id => {
+      const currentShown = document.querySelector('.screen.show');
+      if (currentShown && currentShown.id !== id) {
+        __lastScreenId = currentShown.id;
+      }
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('show'));
+      document.getElementById(id).classList.add('show');
+    };
+
+    // ===== トップ画面 =====
+    document.getElementById('set-teams').onclick = () => {
+      const n = parseInt(document.getElementById('team-count').value,10);
+      const area = document.getElementById('team-name-area');
+      area.innerHTML = '';
+      for (let i=0;i<n;i++){
+        area.innerHTML += `
+          <div style="margin-top:6px;">
+            チーム${i+1}：
+            <input id="team-${i}" placeholder="（チーム名を入力してください）" />
+          </div>`;
+      }
+      document.getElementById('start-draft').style.display = 'inline-block';
+    };
+
+    document.getElementById('start-draft').onclick = () => {
+      const titleInput = document.getElementById('draft-title-input');
+      const display = document.getElementById('draft-title-display');
+      const draftTitle = titleInput ? titleInput.value.trim() : '';
+      display.textContent = draftTitle || 'ドラフト会議';
+      const teamCount = parseInt(document.getElementById('team-count').value,10);
+      const roundVal = document.getElementById('round-select').value;
+      if (roundVal === 'none') {
+        state.unlimited = true;
+        state.maxRounds = 10;
+      } else {
+        state.unlimited = false;
+        state.maxRounds = parseInt(roundVal,10);
+      }
+      state.currentRound = 1;
+      state.teams = [];
+      for (let i=0;i<teamCount;i++){
+        const name = document.getElementById(`team-${i}`).value || `チーム${i+1}`;
+        const color = TEAM_COLORS[i % TEAM_COLORS.length];
+        state.teams.push({
+          name,
+          color,
+          finished: false,
+          finishedRound: null,
+          picks: {}
+        });
+      }
+      state.autoReveal = document.getElementById('auto-reveal-toggle').checked;
+            startRoundInput();
+    };
+
+    // ===== ラウンド開始 =====
+    function startRoundInput(isRePick=false, targets=[]) {
+      if (!isRePick) {
+        state.bannedNamesThisRound = [];
+        state.isRePickPhase = false;
+        state.lastRePickTargets = [];
+        state.pendingRePickForRound = [];
+        state.inputQueue = state.teams
+          .map((t,idx)=>({t,idx}))
+          .filter(o => !o.t.finished)
+          .map(o => o.idx);
+      } else {
+        state.isRePickPhase = true;
+        state.lastRePickTargets = targets.slice();
+        state.inputQueue = targets;
+      }
+      state.inputPos = 0;
+      if (state.inputQueue.length === 0) {
+        finishRoundAndMaybeNext();
+        return;
+      }
+      const firstTeamIndex = state.inputQueue[state.inputPos];
+      showPassScreen(firstTeamIndex);
+    }
+
+
+    function setupInputScreen() {
+      const idx = state.inputQueue[state.inputPos];
+      const team = state.teams[idx];
+      document.getElementById('player').value = '';
+      document.getElementById('org').value = '';
+      document.getElementById('input-error').style.display = 'none';
+      document.getElementById('banned-error').style.display = 'none';
+
+      document.getElementById('input-header').textContent = `第${state.currentRound}巡目`;
+      document.getElementById('input-team-strong').textContent = `${team.name} は入力してください`;
+      document.getElementById('input-round-label').textContent = state.currentRound;
+
+      const total = state.inputQueue.length;
+      document.getElementById('progress-inner').style.width = (state.inputPos/total*100) + '%';
+    }
+
+    // ===== ブラインド表示 =====
+    function showPassScreen(nextTeamIndex){
+      const team = state.teams[nextTeamIndex];
+      const teamName = team ? team.name : '次のチーム';
+      const roundNo = state.currentRound;
+      document.getElementById('pass-team-name').textContent = teamName;
+      document.getElementById('pass-team-name-2').textContent = teamName;
+      document.getElementById('pass-round-number').textContent = roundNo;
+      show('screen-pass');
+    }
+
+    // ===== モーダル取得 =====
+    const modalBackdrop = document.getElementById('modal-backdrop');
+    const modalBody = document.getElementById('modal-body');
+    const modalTitle = document.getElementById('modal-title');
+    const bannedModal = document.getElementById('modal-banned');
+    const modalFinish = document.getElementById('modal-finish');
+    const modalInfo = document.getElementById('modal-info');
+    const modalInfoBody = document.getElementById('modal-info-body');
+    const drawOverlay = document.getElementById('draw-overlay');
+
+    let tempPick = null;
+    let tempTeamIndex = null;
+    let forceRegister = false;
+    let afterInfoModal = null;
+
+    // ===== 指名登録 =====
+    document.getElementById('submit-pick').onclick = () => {
+      const player = normalizeName(document.getElementById('player').value);
+      const org = document.getElementById('org').value.trim();
+      if (!player) {
+        document.getElementById('input-error').style.display = 'block';
+        return;
+      }
+      const teamIndex = state.inputQueue[state.inputPos];
+
+      if (!forceRegister && state.bannedNamesThisRound.includes(player)) {
+        bannedModal.style.display = 'flex';
+        return;
+      }
+
+      tempPick = { player, org, status: 'pending' };
+      tempTeamIndex = teamIndex;
+      const teamName = state.teams[teamIndex].name;
+      modalTitle.textContent = 'この内容でよろしいですか？';
+      modalBody.textContent =
+        `チーム「${teamName}」\n第${state.currentRound}巡選択希望：「${player}」\n所属：「${org || "（なし）"}」`;
+      modalBackdrop.style.display = 'flex';
+    };
+
+    // 登録する
+    document.getElementById('modal-ok').onclick = () => {
+      if (!tempPick) return;
+      const team = state.teams[tempTeamIndex];
+      team.picks[state.currentRound] = tempPick;
+      tempPick = null;
+      tempTeamIndex = null;
+      forceRegister = false;
+      modalBackdrop.style.display = 'none';
+      goNextInQueue();
+    };
+    // 戻る
+    document.getElementById('modal-cancel').onclick = () => {
+      modalBackdrop.style.display = 'none';
+      tempPick = null;
+      tempTeamIndex = null;
+      forceRegister = false;
+    };
+
+    // バンモーダル
+    document.getElementById('modal-banned-force').onclick = () => {
+      bannedModal.style.display = 'none';
+      forceRegister = true;
+      document.getElementById('submit-pick').click();
+    };
+    document.getElementById('modal-banned-close').onclick = () => {
+      bannedModal.style.display = 'none';
+      forceRegister = false;
+    };
+
+    // 指名終了
+    document.getElementById('finish-team').onclick = () => {
+      modalFinish.style.display = 'flex';
+    };
+    document.getElementById('modal-finish-ok').onclick = () => {
+      modalFinish.style.display = 'none';
+      const teamIndex = state.inputQueue[state.inputPos];
+      const team = state.teams[teamIndex];
+      team.finished = true;
+      team.finishedRound = state.currentRound;
+      team.picks[state.currentRound] = {
+        player: '指名なし',
+        org: '',
+        status: 'finished'
+      };
+      goNextInQueue();
+    };
+    document.getElementById('modal-finish-cancel').onclick = () => {
+      modalFinish.style.display = 'none';
+    };
+
+    // ===== 入力キューを進める =====
+    function goNextInQueue() {
+      state.inputPos++;
+      if (state.inputPos >= state.inputQueue.length) {
+        evaluateConflictsForCurrentRound();
+
+        if (state.isRePickPhase) {
+          state.revealOrder = state.lastRePickTargets.slice();
+          document.getElementById('ready-title').textContent = `第${state.currentRound}巡目の指名が確定しました`;
+        } else {
+          state.revealOrder = state.teams
+            .map((t,idx)=>({t,idx}))
+            .filter(o => o.t.picks[state.currentRound])
+            .map(o => o.idx);
+          document.getElementById('ready-title').textContent = `第${state.currentRound}巡目の指名が揃いました`;
+        }
+        show('screen-ready');
+      } else {
+        const nextTeamIndex = state.inputQueue[state.inputPos];
+        showPassScreen(nextTeamIndex);
+      }
+    }
+
+        const passBackBtn = document.getElementById('pass-back');
+    if (passBackBtn) {
+      passBackBtn.onclick = () => {
+        if (__lastScreenId) {
+          show(__lastScreenId);
+        } else {
+          show('screen-top');
+        }
+      };
+    }
+
+document.getElementById('next-person').onclick = () => {
+      setupInputScreen();
+      show('screen-input');
+    };
+
+    // ===== 重複チェック =====
+    function evaluateConflictsForCurrentRound() {
+      const round = state.currentRound;
+      const nameMap = {};
+      state.conflictQueue = [];
+
+      state.teams.forEach((team, idx) => {
+        const pick = team.picks[round];
+        if (!pick) return;
+        if (pick.status === 'finished') return;
+        const key = normalizeName(pick.player);
+        if (!key) return;
+        if (!nameMap[key]) nameMap[key] = [];
+        nameMap[key].push(idx);
+      });
+
+      Object.entries(nameMap).forEach(([name, arr]) => {
+        if (arr.length > 1) {
+          state.conflictQueue.push({
+            player: name,
+            teamIndexes: arr,
+            round,
+            groupId: 0
+          });
+          arr.forEach(idx => {
+            const p = state.teams[idx].picks[round];
+            if (p) p.status = 'conflict';
+          });
+        } else {
+          const onlyIdx = arr[0];
+          const p = state.teams[onlyIdx].picks[round];
+          if (p && p.status !== 'finished') {
+            p.status = 'confirmed';
+            state.bannedNamesThisRound.push(normalizeName(p.player));
+          }
+        }
+      });
+
+      // チーム番号順に重複グループをソート（この巡のみ）
+      if (state.conflictQueue.length > 0) {
+        const sameRound = state.conflictQueue.filter(c => c.round === round);
+        const others = state.conflictQueue.filter(c => c.round !== round);
+        sameRound.sort((a, b) => {
+          const aMin = Math.min(...a.teamIndexes);
+          const bMin = Math.min(...b.teamIndexes);
+          return aMin - bMin;
+        });
+        sameRound.forEach((c, idx) => {
+          c.groupId = idx;
+        });
+        state.conflictQueue = others.concat(sameRound);
+      }
+    }
+
+    // ===== 開票開始 =====
+    document.getElementById('start-reveal').onclick = () => {
+      if (!state.revealOrder || state.revealOrder.length === 0) {
+        renderResultTable();
+        show('screen-result');
+        setupResultButtons();
+        return;
+      }
+      state.revealIndex = 0;
+      show('screen-reveal');
+      renderReveal();
+    };
+
+    function fadeInReveal(playerEl, orgEl, showOrg) {
+      playerEl.style.transition = 'none';
+      playerEl.style.opacity = '0';
+      if (showOrg) {
+        orgEl.style.display = 'block';
+        orgEl.style.transition = 'none';
+        orgEl.style.opacity = '0';
+      } else {
+        orgEl.style.display = 'none';
+      }
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            playerEl.style.transition = `opacity ${FADE_DURATION}ms ease`;
+            playerEl.style.opacity = '1';
+            if (showOrg) {
+              orgEl.style.transition = `opacity ${FADE_DURATION}ms ease`;
+              orgEl.style.opacity = '1';
+            }
+          }, FADE_DELAY);
+        });
+      });
+    }
+
+    
+    function fitTextToBox(el, maxPx, minPx) {
+      if (!el) return;
+      const parent = el.parentElement;
+      if (!parent) return;
+      const maxWidth = parent.clientWidth - 12;
+      let size = maxPx;
+      el.style.whiteSpace = 'normal';
+      el.style.wordBreak = 'break-word';
+      el.style.fontSize = size + 'px';
+      // Try up to 20 steps
+      for (let i = 0; i < 20; i++) {
+        const tooWide = el.scrollWidth > maxWidth;
+        const tooTall = el.scrollHeight > parent.clientHeight && parent.clientHeight > 0;
+        if ((tooWide || tooTall) && size > minPx) {
+          size -= 1;
+          el.style.fontSize = size + 'px';
+        } else {
+          break;
+        }
+      }
+    }
+
+    function renderReveal() {
+      const autoIndicator = document.getElementById('auto-indicator');
+      if (state.autoReveal) {
+        autoIndicator.style.display = 'block';
+      } else {
+        autoIndicator.style.display = 'none';
+      }
+      const idx = state.revealOrder[state.revealIndex];
+      const team = state.teams[idx];
+      const round = state.currentRound;
+      const pick = team.picks[round];
+
+      const teamEl   = document.getElementById('reveal-team');
+      const playerEl = document.getElementById('reveal-player');
+      const orgEl    = document.getElementById('reveal-org');
+
+      teamEl.textContent = team.name;
+      teamEl.style.backgroundColor = team.color;
+
+      if (!pick) {
+        playerEl.textContent = '―';
+        orgEl.style.display = 'none';
+        return;
+      }
+
+      if (pick.status === 'finished') {
+        playerEl.textContent = '指名終了';
+        orgEl.style.display = 'none';
+        fadeInReveal(playerEl, orgEl, false);
+        return;
+      }
+
+      playerEl.textContent = pick.player || '―';
+      const showOrg = pick.org && pick.org.trim() !== '' && pick.player !== '指名なし';
+      if (showOrg) {
+        orgEl.textContent = pick.org.trim();
+      } else {
+        orgEl.textContent = '';
+      }
+            const playerText = (playerEl.textContent || '').trim();
+      const isMobile = window.innerWidth <= 768;
+
+      if (playerText.length <= 10) {
+        // 10文字以下は必ず1行表示
+        playerEl.style.whiteSpace = 'nowrap';
+        playerEl.style.wordBreak = 'keep-all';
+        playerEl.style.lineHeight = '1.05';
+
+        const parent = playerEl.parentElement;
+        if (parent) {
+          let size = isMobile ? 40 : 56;
+          const minSize = isMobile ? 20 : 24;
+          playerEl.style.fontSize = size + 'px';
+          for (let i = 0; i < 20; i++) {
+            const tooWide = playerEl.scrollWidth > (parent.clientWidth - 12);
+            if (tooWide && size > minSize) {
+              size -= 1;
+              playerEl.style.fontSize = size + 'px';
+            } else {
+              break;
+            }
+          }
+        }
+      } else {
+        // 11文字以上は複数行OKで、高さも含めて自動調整
+        playerEl.style.whiteSpace = 'normal';
+        playerEl.style.wordBreak = 'break-word';
+        playerEl.style.lineHeight = '1.05';
+        fitTextToBox(playerEl, 40, 16);
+      }
+
+      fitTextToBox(orgEl, 20, 11);
+                        fadeInReveal(playerEl, orgEl, showOrg);
+      if (state.autoReveal) {
+        if (state.autoRevealTimer) {
+          clearTimeout(state.autoRevealTimer);
+          state.autoRevealTimer = null;
+        }
+        state.autoRevealTimer = setTimeout(() => {
+          const btn = document.getElementById('reveal-next');
+          if (btn) btn.click();
+        }, AUTO_REVEAL_DELAY);
+      }
+    }
+
+    document.getElementById('reveal-next').onclick = () => {
+      if (state.autoRevealTimer) { clearTimeout(state.autoRevealTimer); state.autoRevealTimer = null; }
+      state.revealIndex++;
+      if (state.revealIndex >= state.revealOrder.length) {
+        renderResultTable();
+        show('screen-result');
+        setupResultButtons();
+      } else {
+        renderReveal();
+      }
+    };
+
+    document.getElementById('reveal-back').onclick = () => {
+      if (state.autoRevealTimer) { clearTimeout(state.autoRevealTimer); state.autoRevealTimer = null; }
+      show('screen-ready');
+    };
+
+    // ===== 結果画面描画 =====
+    function renderResultTable() {
+      const table = document.getElementById('result-table');
+      const rounds = state.currentRound;
+      const teams = state.teams;
+
+      renderResultCards();
+
+      let html = '<tr><th>&nbsp;</th>';
+      teams.forEach(t => {
+        html += `<th>${t.name}</th>`;
+      });
+      html += '</tr>';
+
+      for (let r=1; r<=rounds; r++) {
+        html += `<tr><th>第${r}巡目</th>`;
+        teams.forEach((t, ti) => {
+          const p = t.picks[r];
+          if (!p) {
+            if (t.finished && t.finishedRound && r > t.finishedRound) {
+              html += `<td class="cell-finished">指名なし</td>`;
+            } else {
+              html += `<td class="cell-empty">―</td>`;
+            }
+          } else if (p.status === 'finished') {
+            html += `<td class="cell-finished">指名なし</td>`;
+          } else if (p.status === 'conflict') {
+            const conflict = state.conflictQueue.find(c => c.round === r && c.teamIndexes.includes(ti));
+            let style = '';
+            let badge = '';
+            if (conflict) {
+              const ccol = CONFLICT_COLORS[conflict.groupId % CONFLICT_COLORS.length];
+              style = `background:${ccol.bg};border-left:6px solid ${ccol.badge};`;
+              badge = `<span class="badge-conflict" style="background:${ccol.badge};">重複</span>`;
+            }
+            html += `<td class="cell-conflict" style="${style}">${badge}${p.player}<div class="cell-note">抽選待ち</div></td>`;
+          } else if (p.status === 're-pick') {
+            html += `<td style="background:#fff4e6;border-left:6px solid #ffb74d;">再指名中<div class="cell-note">この巡で再入力</div></td>`;
+          } else {
+            const org = p.org && p.org.trim() !== '' ? `<div class="cell-note">${p.org.trim()}</div>` : '';
+            html += `<td>${p.player}${org}</td>`;
+          }
+        });
+        html += '</tr>';
+      }
+
+      table.innerHTML = html;
+      document.getElementById('result-title').textContent = `第${state.currentRound}巡目 指名結果一覧`;
+
+      // 上限表示
+      const limitEl = document.getElementById('result-limit');
+      if (!state.unlimited) {
+        limitEl.style.display = 'block';
+        limitEl.textContent = `このドラフトは第${state.maxRounds}巡目まで指名できます。`;
+      } else {
+        limitEl.style.display = 'none';
+      }
+    }
+
+    function renderResultCards() {
+      const wrap = document.getElementById('result-cards');
+      wrap.innerHTML = '';
+
+const r = state.currentRound;
+
+      state.teams.forEach((t, ti) => {
+        const p = t.picks[r];
+        const card = document.createElement('div');
+        card.className = 'result-card';
+        const headerStyle = `background:${t.color};`;
+        let isConflict = false;
+        if (p && p.status === 'conflict') {
+          const conflict = state.conflictQueue.find(
+            c =>
+              c.round === r &&
+              c.teamIndexes.includes(ti)
+          );
+          if (conflict) {
+            isConflict = true;
+            const ccol = CONFLICT_COLORS[conflict.groupId % CONFLICT_COLORS.length];
+            card.classList.add('result-card-conflict');
+            card.style.borderColor = ccol.badge;
+          }
+        }
+        const player = p ? p.player : '―';
+        const org = p && p.org && p.org.trim() !== '' ? p.org.trim() : '';
+
+        card.innerHTML = `
+          <div class="result-card-header" style="${headerStyle}">${t.name}</div>
+          <div class="result-card-body">
+            ${isConflict ? '<div class="result-card-badge">重複</div>' : ''}
+            <div class="result-card-player">${player}</div>
+            ${org ? `<div class="result-card-org">${org}</div>` : ''}
+          </div>
+        `;
+        wrap.appendChild(card);
+
+        // 名前が見切れないようカード幅に合わせて自動調整
+        const playerEl = card.querySelector('.result-card-player');
+        if (playerEl) {
+          fitTextToBox(playerEl, 26, 12);
+        }
+      });
+    }
+
+    // ===== 結果画面のボタン表示（順序はHTMLですでに青→グレー） =====
+    function setupResultButtons() {
+      const btnConflict = document.getElementById('go-conflict');
+      const btnNext = document.getElementById('go-next-round');
+      const btnFinal = document.getElementById('show-final');
+      const btnBack = document.getElementById('result-back');
+      const btnManual = document.getElementById('manual-conflict-btn');
+
+      const allFinished = state.teams.every(t => t.finished);
+      const reachedLimit = (!state.unlimited && state.currentRound >= state.maxRounds);
+
+      btnBack.style.display = 'inline-block';
+
+      // 手動重複ボタンは、現在の巡で1つ以上指名があるときに表示
+      const hasAnyPick = state.teams.some(t => {
+        const p = t.picks[state.currentRound];
+        return p && p.player && p.player !== '指名なし';
+      });
+      if (btnManual) {
+        btnManual.style.display = hasAnyPick ? 'inline-block' : 'none';
+      }
+
+      if (state.conflictQueue.length > 0) {
+        btnConflict.style.display = 'inline-block';
+        btnNext.style.display = 'none';
+        btnFinal.style.display = 'none';
+      } else {
+        btnConflict.style.display = 'none';
+
+        if (allFinished || reachedLimit) {
+          btnFinal.style.display = 'inline-block';
+          btnNext.style.display = 'none';
+        } else {
+          btnFinal.style.display = 'none';
+          if (state.currentRound < state.maxRounds) {
+            btnNext.style.display = 'inline-block';
+            btnNext.textContent = `第${state.currentRound+1}巡の指名に進む`;
+          } else {
+            btnNext.style.display = 'none';
+          }
+        }
+      }
+    }
+
+    
+    // 手動で重複を選択するボタン
+    
+    const manualBtn = document.getElementById('manual-conflict-btn');
+    if (manualBtn) {
+      manualBtn.onclick = () => {
+        const modal = document.getElementById('modal-manual-conflict');
+        const listEl = document.getElementById('manual-conflict-list');
+        const inputEl = document.getElementById('manual-conflict-player');
+        if (!modal || !listEl || !inputEl) return;
+
+        listEl.innerHTML = '';
+        inputEl.value = '';
+
+        // 現在の巡の指名一覧からリストを作成
+        const r = state.currentRound;
+        const items = [];
+        state.teams.forEach((t, ti) => {
+          const p = t.picks[r];
+          if (!p || !p.player || p.player === '指名なし') return;
+          items.push({ teamIndex: ti, teamName: t.name, player: p.player, org: p.org || '' });
+        });
+
+        if (items.length === 0) {
+          alert('この巡に指名はありません。');
+          return;
+        }
+
+        items.forEach(item => {
+          const row = document.createElement('label');
+          row.style.display = 'flex';
+          row.style.alignItems = 'center';
+          row.style.gap = '6px';
+          row.style.marginBottom = '4px';
+
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.value = String(item.teamIndex);
+
+          const text = document.createElement('span');
+          text.textContent = `${item.teamName}：${item.player}`;
+
+          cb.addEventListener('change', () => {
+            if (cb.checked && inputEl && !inputEl.value.trim()) {
+              inputEl.value = item.player;
+            }
+          });
+
+          row.appendChild(cb);
+          row.appendChild(text);
+          listEl.appendChild(row);
+        });
+
+        modal.style.display = 'flex';
+      };
+    }
+
+
+    // 手動重複モーダルのボタン
+    (function() {
+      const modal = document.getElementById('modal-manual-conflict');
+      if (!modal) return;
+      const inputEl = document.getElementById('manual-conflict-player');
+      const listEl = document.getElementById('manual-conflict-list');
+      const okBtn = document.getElementById('manual-conflict-ok');
+      const cancelBtn = document.getElementById('manual-conflict-cancel');
+
+      const closeModal = () => {
+        modal.style.display = 'none';
+      };
+
+      if (cancelBtn) {
+        cancelBtn.onclick = () => {
+          closeModal();
+        };
+      }
+
+      
+      
+      if (okBtn) {
+        okBtn.onclick = () => {
+          if (!inputEl || !listEl) {
+            closeModal();
+            return;
+          }
+          const playerNameRaw = (inputEl.value || '').trim();
+          const checkboxes = Array.from(listEl.querySelectorAll('input[type="checkbox"]'));
+          const selected = checkboxes
+            .filter(cb => cb.checked)
+            .map(cb => parseInt(cb.value, 10))
+            .filter(i => !Number.isNaN(i));
+
+          if (!playerNameRaw) {
+            alert('指名を入力してください。');
+            return;
+          }
+          if (selected.length < 2) {
+            alert('2チーム以上を選択してください。');
+            return;
+          }
+
+
+          // === 入力名とチェック名の一致確認 ===
+          const selectedNames = selected.map(i => {
+            const p = state.teams[i].picks[state.currentRound];
+            return p ? p.player : "";
+          }).map(normalizeName);
+
+          const inputNorm = normalizeName(playerNameRaw);
+          if (!selectedNames.includes(inputNorm)) {
+            if (!confirm(`指名とチェックした指名が一致しません。\n` +
+                        `入力した指名「${playerNameRaw}」で進めてもよろしいですか？`)) {
+              return;
+            }
+          }
+
+          const r = state.currentRound;
+          const playerName = normalizeName(playerNameRaw);
+
+          // === この巡の重複グループを編集 ===
+
+          // 1) まず、この巡 r で選択チームと重なっている既存グループを削除
+          const overlapSet = new Set(selected);
+          const newQueue = [];
+          state.conflictQueue.forEach(c => {
+            if (c.round !== r) {
+              newQueue.push(c);
+              return;
+            }
+            const hasOverlap = c.teamIndexes.some(ti => overlapSet.has(ti));
+            if (!hasOverlap) {
+              newQueue.push(c);
+            }
+          });
+
+          // 2) 新しいグループを追加
+          newQueue.push({
+            player: playerName,
+            teamIndexes: selected.slice(),
+            round: r,
+            groupId: 0   // 後で振り直す
+          });
+          state.conflictQueue = newQueue;
+
+          // 3) この巡のグループをチーム番号順にソートし、groupId を 0,1,2,… に振り直し
+          const sameRound = state.conflictQueue.filter(c => c.round === r);
+          sameRound.sort((a, b) => {
+            const aMin = Math.min(...a.teamIndexes);
+            const bMin = Math.min(...b.teamIndexes);
+            return aMin - bMin;
+          });
+          sameRound.forEach((c, idx) => {
+            c.groupId = idx;
+          });
+          // ソート済みの sameRound を反映
+          const others = state.conflictQueue.filter(c => c.round !== r);
+          state.conflictQueue = others.concat(sameRound);
+
+          // 4) この巡の pick.status を再同期
+          state.teams.forEach((team, ti) => {
+            const p = team.picks[r];
+            if (!p) return;
+            if (p.status === 'finished') return; // 指名終了は維持
+            p.status = 'confirmed';
+          });
+          state.conflictQueue.forEach(c => {
+            if (c.round !== r) return;
+            c.teamIndexes.forEach(ti => {
+              const team = state.teams[ti];
+              if (!team) return;
+              const p = team.picks[r];
+              if (!p) return;
+              p.status = 'conflict';
+            });
+          });
+
+          // 5) 表示を更新（重複グループを色分けしてプレビュー）
+          renderResultCards();
+          renderResultTable();
+          setupResultButtons();
+
+          closeModal();
+        };
+      }
+    })();
+
+    // 前の画面に戻る
+    document.getElementById('result-back').onclick = () => {
+      if (state.revealOrder && state.revealOrder.length > 0) {
+        state.revealIndex = 0;
+        show('screen-reveal');
+        renderReveal();
+      } else {
+        show('screen-ready');
+      }
+    };
+
+    // ===== 重複抽選へ =====
+    document.getElementById('go-conflict').onclick = () => {
+      renderConflictScreen();
+      show('screen-conflict');
+    };
+
+    function cloneConflictQueue(q) {
+      return q.map(c => ({
+        player: c.player,
+        teamIndexes: c.teamIndexes.slice(),
+        round: c.round,
+        groupId: c.groupId
+      }));
+    }
+
+    function renderConflictScreen() {
+      const conflict = state.conflictQueue[0];
+      const round = conflict.round;
+      document.getElementById('conflict-title').textContent = `第${round}巡目 重複指名`;
+      const descEl = document.getElementById('conflict-desc');
+      if (descEl) {
+        descEl.innerHTML =
+          `<span class="conflict-key">「${conflict.player}」</span> に複数チームが指名しました。確定させるチームを選んでください。`;
+      }
+
+      const list = document.getElementById('conflict-list');
+      list.innerHTML = '';
+      const colors = CONFLICT_COLORS[conflict.groupId % CONFLICT_COLORS.length];
+
+      conflict.teamIndexes.forEach(idx => {
+        const team = state.teams[idx];
+        const div = document.createElement('div');
+        div.className = 'conflict-team';
+        div.style.background = colors.bg;
+        div.innerHTML = `
+          <div>${team.name}</div>
+          <button data-team="${idx}">このチームに確定</button>
+        `;
+        list.appendChild(div);
+      });
+
+      // 手動決定
+      list.querySelectorAll('button').forEach(btn => {
+        btn.onclick = () => {
+          const winnerIdx = parseInt(btn.dataset.team,10);
+          resolveConflict(conflict, winnerIdx);
+        };
+      });
+
+      // ランダム決定
+      document.getElementById('conflict-random').onclick = () => {
+        drawOverlay.style.display = 'flex';
+        setTimeout(() => {
+          const rnd = Math.floor(Math.random()*conflict.teamIndexes.length);
+          const winnerIdx = conflict.teamIndexes[rnd];
+          drawOverlay.style.display = 'none';
+          resolveConflict(conflict, winnerIdx);
+        }, 1700);
+      };
+    }
+
+    // ===== 重複決定後 =====
+    function resolveConflict(conflict, winnerIdx) {
+      const round = conflict.round;
+      const playerName = conflict.player;
+      const rePickTargets = [];
+
+      // スナップショット保存
+      state.lastConflictSnapshot = {
+        banned: state.bannedNamesThisRound.slice(),
+        conflictQueue: cloneConflictQueue(state.conflictQueue),
+        teamPicks: conflict.teamIndexes.map(idx => ({
+          idx,
+          pick: Object.assign({}, state.teams[idx].picks[round])
+        })),
+        pendingRePickForRound: state.pendingRePickForRound.slice()
+      };
+
+      conflict.teamIndexes.forEach(idx => {
+        const team = state.teams[idx];
+        const p = team.picks[round];
+        if (!p) return;
+        if (idx === winnerIdx) {
+          p.status = 'confirmed';
+          if (!state.bannedNamesThisRound.includes(playerName)) {
+            state.bannedNamesThisRound.push(playerName);
+          }
+        } else {
+          p.status = 're-pick';
+          rePickTargets.push(idx);
+        }
+      });
+
+      if (rePickTargets.length > 0) {
+        state.pendingRePickForRound.push(...rePickTargets);
+      }
+
+      const winnerTeamName = state.teams[winnerIdx].name;
+      // 表記を指定のものに変更
+      if (state.conflictQueue.length > 1) {
+        modalInfoBody.innerHTML =
+          `「${playerName}」は <span style="color:#d63b3b;font-weight:700;">${winnerTeamName}</span> にて確定しました。\ほかの重複の抽選に進みます。`;
+      } else {
+        if (state.pendingRePickForRound.length > 0) {
+          modalInfoBody.innerHTML =
+            `「${playerName}」は <span style="color:#d63b3b;font-weight:700;">${winnerTeamName}</span> にて確定しました。\抽選に外れたチームは再度指名に移ります。`;
+        } else {
+          modalInfoBody.innerHTML =
+            `「${playerName}」は <span style="color:#d63b3b;font-weight:700;">${winnerTeamName}</span> にて確定しました。\この重複の処理は完了しました。`;
+        }
+      }
+      modalInfo.style.display = 'flex';
+
+      // フロー決定
+      if (state.conflictQueue.length > 1) {
+        state.conflictQueue.shift();
+        afterInfoModal = () => {
+          renderConflictScreen();
+          show('screen-conflict');
+        };
+      } else {
+        state.conflictQueue.shift();
+        if (state.pendingRePickForRound.length > 0) {
+          const targets = state.pendingRePickForRound.slice();
+          state.pendingRePickForRound = [];
+          afterInfoModal = () => {
+            startRoundInput(true, targets);
+            if (targets.length > 0) {
+              showPassScreen(targets[0]);
+            }
+          };
+        } else {
+          afterInfoModal = () => {
+            renderResultTable();
+            show('screen-result');
+            setupResultButtons();
+          };
+        }
+      }
+    }
+
+    // 修正する
+    document.getElementById('modal-info-back').onclick = () => {
+      modalInfo.style.display = 'none';
+      const snap = state.lastConflictSnapshot;
+      if (!snap) return;
+      state.bannedNamesThisRound = snap.banned.slice();
+      state.conflictQueue = cloneConflictQueue(snap.conflictQueue);
+      state.pendingRePickForRound = snap.pendingRePickForRound.slice();
+      const round = state.currentRound;
+      snap.teamPicks.forEach(s => {
+        state.teams[s.idx].picks[round] = Object.assign({}, s.pick);
+      });
+      state.lastConflictSnapshot = null;
+      renderConflictScreen();
+      show('screen-conflict');
+      afterInfoModal = null;
+    };
+
+    // 次へ進む
+    document.getElementById('modal-info-ok').onclick = () => {
+      modalInfo.style.display = 'none';
+      if (typeof afterInfoModal === 'function') {
+        const fn = afterInfoModal;
+        afterInfoModal = null;
+        fn();
+      }
+      state.lastConflictSnapshot = null;
+    };
+
+    // ===== 次の巡へ =====
+    document.getElementById('go-next-round').onclick = () => {
+      state.currentRound++;
+      if (!state.unlimited && state.currentRound > state.maxRounds) {
+        renderResultTable();
+        show('screen-result');
+        setupResultButtons();
+        return;
+      }
+      state.autoReveal = document.getElementById('auto-reveal-toggle').checked;
+      startRoundInput();
+    };
+
+    // ===== 最終結果へ =====
+    document.getElementById('show-final').onclick = () => {
+      renderFinalScreen();
+      show('screen-final');
+    };
+    document.getElementById('final-to-top').onclick = () => {
+      location.reload();
+    };
+
+    function renderFinalScreen() {
+      const wrap = document.getElementById('final-wrap');
+      wrap.innerHTML = '';
+      const maxR = state.currentRound;
+      const teamCount = state.teams.length;
+
+      let cols = 3;
+      if (teamCount <= 2) cols = teamCount;
+      else if (teamCount === 4) cols = 2;
+      else if (teamCount === 5 || teamCount === 6) cols = 3;
+      else if (teamCount >= 7) cols = 4;
+      wrap.style.gridTemplateColumns = `repeat(${cols}, minmax(180px, 1fr))`;
+
+      state.teams.forEach(team => {
+        const card = document.createElement('div');
+        card.className = 'team-final-card';
+        card.innerHTML = `
+          <div class="team-final-header" style="background:${team.color};">${team.name}</div>
+          <div class="team-final-body"></div>
+        `;
+        const body = card.querySelector('.team-final-body');
+        for (let r=1; r<=maxR; r++) {
+          const p = team.picks[r];
+          if (!p) {
+            if (team.finished && team.finishedRound && r > team.finishedRound) {
+              body.innerHTML += `<div class="pick-row"><strong>第${r}巡</strong> 指名なし</div>`;
+            } else {
+              body.innerHTML += `<div class="pick-row"><strong>第${r}巡</strong> ―</div>`;
+            }
+          } else if (p.status === 'finished') {
+            body.innerHTML += `<div class="pick-row"><strong>第${r}巡</strong> 指名なし</div>`;
+          } else {
+            const org = p.org && p.org.trim() !== '' ? `（${p.org.trim()}）` : '';
+            body.innerHTML += `<div class="pick-row"><strong>第${r}巡</strong> ${p.player} ${org}</div>`;
+          }
+        }
+        wrap.appendChild(card);
+      });
+    }
+
+    // ===== 右下リセット =====
+    document.getElementById('restart-float').onclick = () => {
+      document.getElementById('modal-reset').style.display = 'flex';
+    };
+    document.getElementById('modal-reset-cancel').onclick = () => {
+      document.getElementById('modal-reset').style.display = 'none';
+    };
+    document.getElementById('modal-reset-ok').onclick = () => {
+      location.reload();
+    };
+
+    // ===== 補助 =====
+    function normalizeName(str) {
+      if (!str) return '';
+      let s = str.trim();
+      s = s.replace(/　/g, ' ');
+      s = s.replace(/\s+/g, ' ');
+      return s;
+    }
+
+    function finishRoundAndMaybeNext() {
+      const allFinished = state.teams.every(t => t.finished);
+      if (allFinished) {
+        renderResultTable();
+        show('screen-result');
+        setupResultButtons();
+      } else {
+        state.currentRound++;
+        if (!state.unlimited && state.currentRound > state.maxRounds) {
+          renderResultTable();
+          show('screen-result');
+          setupResultButtons();
+          return;
+        }
+        startRoundInput();
+      }
+    }
+  });
+
+    function openManualConflict() {
+      const modalManualConflict = document.getElementById('modal-manual-conflict');
+      const manualList = document.getElementById('manual-conflict-list');
+      const manualNameInput = document.getElementById('manual-conflict-name');
+      manualList.innerHTML = '';
+      const round = state.currentRound;
+      let firstName = '';
+      state.teams.forEach((team, idx) => {
+        const pick = team.picks[round];
+        if (!pick) return;
+        const row = document.createElement('label');
+        row.style.display = 'flex';
+        row.style.alignItems = 'center';
+        row.style.gap = '6px';
+        row.style.padding = '3px 0';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.dataset.index = idx;
+        const span = document.createElement('span');
+        span.textContent = `${team.name}：${pick.player}（${pick.org || '所属なし'}）`;
+        row.appendChild(cb);
+        row.appendChild(span);
+        manualList.appendChild(row);
+        if (!firstName) firstName = pick.player;
+      });
+      manualNameInput.value = firstName;
+      modalManualConflict.style.display = 'flex';
+    }
+
+</script>
+</body>
+</html>
